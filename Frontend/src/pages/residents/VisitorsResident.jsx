@@ -6,6 +6,9 @@ import Card from '../../components/Card.jsx';
 import Table from '../../components/Table.jsx';
 import Badge from '../../components/Badge.jsx';
 import Button from '../../components/Button.jsx';
+import EmptyState from '../../components/EmptyState.jsx';
+import FeatureGate from '../../components/FeatureGate.jsx';
+import { PERMISSIONS } from '../../utils/permissions.js';
 import Skeleton from '../../components/Skeleton.jsx';
 import Alert from '../../components/Alert.jsx';
 import Modal from '../../components/Modal.jsx';
@@ -170,8 +173,9 @@ export const VisitorsResident = () => {
   });
 
   return (
-    <div className="flex flex-col gap-6 animate-slide-in">
-      <div className="flex justify-between items-center">
+    <FeatureGate permission={PERMISSIONS.VISITOR_VIEW_HOSTED} featureName="Visitor Management">
+      <div className="flex flex-col gap-6 animate-slide-in">
+        <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-extrabold text-primary-900 dark:text-white tracking-tight flex items-center gap-2">
             <UserCheck className="text-accent-600" size={24} />
@@ -385,6 +389,7 @@ export const VisitorsResident = () => {
         </form>
       </Modal>
     </div>
+    </FeatureGate>
   );
 };
 

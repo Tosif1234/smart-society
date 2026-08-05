@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import AppError from '../utils/AppError.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import ResidentProfile from '../models/ResidentProfile.js';
 
 export const protect = asyncHandler(async (req, res, next) => {
   let token;
@@ -40,6 +41,11 @@ export const protect = asyncHandler(async (req, res, next) => {
   }
 
   req.user = user;
+  
+  if (user.role === 'Resident') {
+    req.residentProfile = await ResidentProfile.findOne({ user: user._id });
+  }
+  
   next();
 });
 

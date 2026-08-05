@@ -60,6 +60,11 @@ export const residentService = {
     const res = await axiosInstance.delete(`/residents/${id}/vehicles/${vehicleId}`);
     return res.data.data;
   },
+
+  assignHousing: async (id, housingData) => {
+    const res = await axiosInstance.put(`/residents/${id}/assign-housing`, housingData);
+    return res.data.data;
+  },
 };
 
 export default residentService;

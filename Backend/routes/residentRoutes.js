@@ -13,6 +13,7 @@ import {
   addVehicle,
   updateVehicle,
   removeVehicle,
+  assignHousing,
 } from '../controllers/residentController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { requirePermission } from '../middleware/permissionMiddleware.js';
@@ -36,6 +37,7 @@ router.post('/', requirePermission(PERMISSIONS.RESIDENT_CREATE), createProfileVa
 
 router.get('/:id', getProfile);
 router.put('/:id', uploadProfileImage.single('profileImage'), updateProfileValidator, updateProfile);
+router.put('/:id/assign-housing', requireRole(ROLES.ADMIN), assignHousing);
 router.delete('/:id', requireRole(ROLES.ADMIN), deleteProfile);
 
 router.get('/:id/family', getFamilyMembers);

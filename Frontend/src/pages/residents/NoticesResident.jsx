@@ -7,6 +7,8 @@ import Badge from '../../components/Badge.jsx';
 import Button from '../../components/Button.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import Alert from '../../components/Alert.jsx';
+import FeatureGate from '../../components/FeatureGate.jsx';
+import { PERMISSIONS } from '../../utils/permissions.js';
 import { Megaphone, Calendar, CheckCircle2, LayoutGrid, List as ListIcon, Filter, ChevronDown } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext.jsx';
 import { io } from 'socket.io-client';
@@ -112,8 +114,9 @@ export const NoticesResident = () => {
   });
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-center">
+    <FeatureGate permission={PERMISSIONS.NOTICE_VIEW} featureName="Notice Board">
+      <div className="flex flex-col gap-6 animate-slide-in">
+        <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-extrabold text-primary-900 dark:text-white tracking-tight flex items-center gap-2">
             <Megaphone className="text-amber-600" size={24} />
@@ -226,6 +229,7 @@ export const NoticesResident = () => {
         </div>
       )}
     </div>
+    </FeatureGate>
   );
 };
 

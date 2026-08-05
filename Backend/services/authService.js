@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import ResidentProfile from '../models/ResidentProfile.js';
 import AppError from '../utils/AppError.js';
 import sendEmail from '../utils/sendEmail.js';
 import { logEvent } from '../utils/auditLogger.js';
@@ -45,19 +46,31 @@ export const authService = {
       throw new AppError('Email address already registered', 400);
     }
 
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-    const hashedVerificationToken = hashToken(verificationToken);
-    const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); 
-
     const user = await User.create({
       name,
       email,
       password,
       phone,
       role,
-      emailVerificationToken: hashedVerificationToken,
-      emailVerificationExpires: verificationExpires,
+      isVerified: false,
     });
+
+    if (role === ROLES.RESIDENT) {
+      await ResidentProfile.create({
+        user: user._id,
+        assignmentStatus: 'PENDING',
+        flatNumber: null,
+        block: null,
+        occupancyType: null,
+      });
+    }
+
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const hashedVerificationToken = hashToken(verificationToken);
+
+    user.emailVerificationToken = hashedVerificationToken;
+    user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    await user.save();
 
     await logEvent({
       action: 'User Creation',
@@ -68,60 +81,62 @@ export const authService = {
       details: `User registered successfully. Role: ${role}. Created by ${isCreatorAdmin ? 'Admin' : 'Public'}`,
     });
 
-    const verificationUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/verify-email?token=${verificationToken}&email=${email}`;
-    const message = `Welcome to Smart Society Management System. Please verify your email by clicking the link: \n\n ${verificationUrl}`;
 
     try {
+      const emailHtml = `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; padding: 40px 20px; color: #334155;">
+          <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);">
+            <div style="background-color: #4f46e5; padding: 30px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">Welcome to Smart Society!</h1>
+            </div>
+            <div style="padding: 40px 30px;">
+              <p style="font-size: 16px; line-height: 24px; margin-bottom: 20px;">Hi <strong>${name}</strong>,</p>
+              <p style="font-size: 16px; line-height: 24px; margin-bottom: 20px;">We are thrilled to have you join our community. Your account has been successfully created with the role of <strong>${role}</strong>.</p>
+              
+              <div style="background-color: #f1f5f9; border-left: 4px solid #4f46e5; padding: 20px; margin: 30px 0; border-radius: 0 8px 8px 0;">
+                <h3 style="margin-top: 0; margin-bottom: 15px; color: #1e293b; font-size: 18px;">Your Account Details:</h3>
+                <ul style="list-style-type: none; padding: 0; margin: 0;">
+                  <li style="margin-bottom: 10px; font-size: 15px;"><strong>Name:</strong> ${name}</li>
+                  <li style="margin-bottom: 10px; font-size: 15px;"><strong>Email:</strong> ${email}</li>
+                  <li style="font-size: 15px;"><strong>Role:</strong> ${role}</li>
+                </ul>
+              </div>
+              
+              <p style="font-size: 16px; line-height: 24px; margin-bottom: 30px;">To access your dashboard and connect with the community, please verify your email address by clicking the link below:</p>
+              
+              <div style="text-align: center;">
+                <a href="${process.env.CLIENT_URL || 'http://localhost:5173'}/verify-email?email=${user.email}&token=${verificationToken}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; text-decoration: none; padding: 14px 30px; border-radius: 6px; font-weight: 600; font-size: 16px; transition: background-color 0.3s ease;">Verify Email Address</a>
+              </div>
+            </div>
+            <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+              <p style="font-size: 14px; color: #64748b; margin: 0;">&copy; ${new Date().getFullYear()} Smart Society. All rights reserved.</p>
+            </div>
+          </div>
+        </div>
+      `;
+
       await sendEmail({
         email: user.email,
-        subject: 'Verify your Smart Society Account',
-        message,
-        html: `<p>Please click the following link to verify your account:</p><a href="${verificationUrl}">${verificationUrl}</a>`,
+        subject: 'Welcome to Smart Society - Please Verify Your Email!',
+        message: `Welcome to Smart Society, ${name}! Please verify your email by clicking the link in the HTML email.`,
+        html: emailHtml,
       });
     } catch (err) {
-      console.error('Email verification sending failed:', err.message);
+      console.error('Failed to send welcome email:', err.message);
     }
 
     return user;
   },
 
-  verifyEmail: async (email, plainToken, auditMeta = {}) => {
-    const hashedInputToken = hashToken(plainToken);
-
-    const user = await User.findOne({
-      email,
-      emailVerificationToken: hashedInputToken,
-    });
-
-    if (!user) {
-      throw new AppError('Invalid email or verification token', 400);
-    }
-
-    if (user.emailVerificationExpires < Date.now()) {
-      throw new AppError('Verification token expired', 400);
-    }
-
-    user.isVerified = true;
-    user.emailVerificationToken = null;
-    user.emailVerificationExpires = null;
-    await user.save();
-
-    await logEvent({
-      action: 'User Creation', 
-      user: user._id,
-      ipAddress: auditMeta.ipAddress,
-      userAgent: auditMeta.userAgent,
-      status: 'Success',
-      details: 'Email verification completed.',
-    });
-
-    return user;
-  },
 
   loginUser: async (email, password, auditMeta = {}) => {
     const user = await User.findOne({ email });
     if (!user) {
       throw new AppError('Invalid email or password', 401);
+    }
+
+    if (!user.isVerified) {
+      throw new AppError('Please verify your email address before logging in.', 403);
     }
 
     if (user.isLocked()) {
@@ -162,19 +177,8 @@ export const authService = {
       throw new AppError('Invalid email or password', 401);
     }
 
-    if (!user.isVerified) {
-      await logEvent({
-        action: 'Failed Login Attempt',
-        user: user._id,
-        ipAddress: auditMeta.ipAddress,
-        userAgent: auditMeta.userAgent,
-        status: 'Failure',
-        details: 'Attempted login with unverified email.',
-      });
-      throw new AppError('Please verify your email address before logging in.', 403);
-    }
 
-    if (user.status !== 'Approved') {
+    if (user.status !== 'Approved' && process.env.NODE_ENV !== 'development') {
       await logEvent({
         action: 'Failed Login Attempt',
         user: user._id,
@@ -323,6 +327,34 @@ export const authService = {
       userAgent: auditMeta.userAgent,
       status: 'Success',
       details: 'All devices logged out successfully.',
+    });
+  },
+
+  verifyEmail: async (email, token, auditMeta = {}) => {
+    const hashedToken = hashToken(token);
+
+    const user = await User.findOne({
+      email,
+      emailVerificationToken: hashedToken,
+      emailVerificationExpires: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      throw new AppError('Invalid or expired verification token. Please register again or request a new link.', 400);
+    }
+
+    user.isVerified = true;
+    user.emailVerificationToken = undefined;
+    user.emailVerificationExpires = undefined;
+    await user.save();
+
+    await logEvent({
+      action: 'Email Verification',
+      user: user._id,
+      ipAddress: auditMeta.ipAddress,
+      userAgent: auditMeta.userAgent,
+      status: 'Success',
+      details: 'User email verified successfully',
     });
   },
 

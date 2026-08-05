@@ -103,15 +103,51 @@ export const residentService = {
     return { success: true };
   },
 
+  assignHousing: async (profileId, data, adminUserId) => {
+    const { block, flatNumber, occupancyType } = data;
+
+    const existing = await ResidentProfile.findOne({
+      block,
+      flatNumber,
+      assignmentStatus: 'ASSIGNED',
+      _id: { $ne: profileId }
+    });
+
+    if (existing) {
+      throw new AppError('This flat is already assigned to another resident', 400);
+    }
+
+    const profile = await ResidentProfile.findById(profileId).populate('user');
+    if (!profile) {
+      throw new AppError('Resident profile not found', 404);
+    }
+
+    profile.block = block;
+    profile.flatNumber = flatNumber;
+    profile.occupancyType = occupancyType;
+    profile.assignmentStatus = 'ASSIGNED';
+    profile.assignedAt = new Date();
+    profile.assignedBy = adminUserId;
+    profile.updatedBy = adminUserId;
+
+    await profile.save();
+
+    // Optionally notify resident
+    // if (notificationService) { ... }
+
+    return profile.populate('user', 'name email phone avatar status isVerified role');
+  },
+
   listResidents: async (query, paginationOptions) => {
-    const { block, flatNumber, occupancyType, search } = query;
+    const { block, flatNumber, occupancyType, search, assignmentStatus } = query;
     const { page = 1, limit = 10 } = paginationOptions;
 
-        const filter = {};
+    const filter = {};
 
     if (block) filter.block = block;
     if (flatNumber) filter.flatNumber = flatNumber;
     if (occupancyType) filter.occupancyType = occupancyType;
+    if (assignmentStatus) filter.assignmentStatus = assignmentStatus;
 
     let userIds = [];
     if (search) {

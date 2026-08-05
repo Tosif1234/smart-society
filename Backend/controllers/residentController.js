@@ -99,6 +99,21 @@ export const deleteProfile = asyncHandler(async (req, res) => {
   return ApiResponse.success(res, 'Resident profile and associated user account deleted successfully (Soft Delete)');
 });
 
+export const assignHousing = asyncHandler(async (req, res) => {
+  if (req.user.role !== ROLES.ADMIN) {
+    throw new AppError('Only Admins are allowed to assign housing', 403);
+  }
+
+  const { block, flatNumber, occupancyType } = req.body;
+  
+  if (!block || !flatNumber || !occupancyType) {
+    throw new AppError('Block, flat number, and occupancy type are required', 400);
+  }
+
+  const updatedProfile = await residentService.assignHousing(req.params.id, { block, flatNumber, occupancyType }, req.user.id);
+
+  return ApiResponse.success(res, 'Housing assigned successfully', updatedProfile);
+});
 
 export const getFamilyMembers = asyncHandler(async (req, res) => {
   const profile = await resolveProfile(req);

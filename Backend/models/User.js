@@ -58,9 +58,7 @@ const userSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: ['Pending', 'Approved', 'Rejected', 'Suspended'],
-      default: function () {
-        return this.role === ROLES.ADMIN ? 'Approved' : 'Pending';
-      },
+      default: 'Approved',
     },
     avatar: {
       type: String,

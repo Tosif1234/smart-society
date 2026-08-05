@@ -7,6 +7,8 @@ import Badge from '../../components/Badge.jsx';
 import Button from '../../components/Button.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import Alert from '../../components/Alert.jsx';
+import FeatureGate from '../../components/FeatureGate.jsx';
+import { PERMISSIONS } from '../../utils/permissions.js';
 import { Vote, Calendar, LayoutGrid, List as ListIcon, Filter, ChevronDown } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext.jsx';
 import { io } from 'socket.io-client';
@@ -111,8 +113,9 @@ export const PollsResident = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-center">
+    <FeatureGate permission={PERMISSIONS.POLL_VOTE} featureName="Polls & Voting">
+      <div className="flex flex-col gap-6 animate-slide-in">
+        <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-extrabold text-primary-900 dark:text-white tracking-tight flex items-center gap-2">
             <Vote className="text-primary-500" size={24} />
@@ -257,6 +260,7 @@ export const PollsResident = () => {
         </div>
       )}
     </div>
+    </FeatureGate>
   );
 };
 

@@ -86,6 +86,7 @@ app.use('/api/visitors', visitorRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/bookings', bookingRoutes);
+
 app.use('/api/notices', noticeRoutes);
 app.use('/api/polls', pollRoutes);
 app.use('/api/notifications', notificationRoutes);

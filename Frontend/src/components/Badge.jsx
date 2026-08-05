@@ -18,20 +18,21 @@ export const Badge = ({
     default: "bg-primary-100 text-primary-600 border-primary-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
   };
 
-  // Helper mapping to automatically style common statuses
+  // Helper mapping to automatically style common statuses if no explicit variant is provided
   const getBadgeVariant = (text) => {
-    if (!text || typeof text !== 'string') return variant;
+    if (!text || typeof text !== 'string') return 'default';
     
     const term = text.toLowerCase().trim();
-    if (['paid', 'approved', 'success', 'verified', 'resolved', 'active'].includes(term)) return 'success';
-    if (['pending', 'pending approval', 'partially paid', 'warning', 'scheduled', 'assigned', 'in progress'].includes(term)) return 'warning';
+    if (['paid', 'approved', 'success', 'verified', 'resolved', 'active', 'assigned'].includes(term)) return 'success';
+    if (['pending', 'pending approval', 'partially paid', 'warning', 'scheduled', 'in progress'].includes(term)) return 'warning';
     if (['rejected', 'overdue', 'failed', 'error', 'suspended', 'critical', 'high'].includes(term)) return 'error';
     if (['checked in', 'info'].includes(term)) return 'info';
     if (['checked out', 'closed', 'expired'].includes(term)) return 'gray';
-    return variant !== 'default' ? variant : 'default';
+    return 'default';
   };
 
-  const activeVariant = getBadgeVariant(children);
+  // Explicit variant overrides automatic variant detection
+  const activeVariant = variant !== 'default' ? variant : getBadgeVariant(children);
 
   return (
     <span className={`${baseStyle} ${variants[activeVariant] || variants.default} ${className}`}>

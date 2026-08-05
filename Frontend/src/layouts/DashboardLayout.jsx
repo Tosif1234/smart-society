@@ -3,6 +3,10 @@ import { Link, useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logoutUser } from '../store/slices/authSlice.js';
 import { fetchUnreadCount } from '../store/slices/notificationSlice.js';
+import { fetchProfile } from '../store/slices/residentSlice.js';
+import { hasPermission, PERMISSIONS } from '../utils/permissions.js';
+import { useToast } from '../contexts/ToastContext.jsx';
+import { io } from 'socket.io-client';
 import {
   LayoutDashboard,
   Moon,
@@ -23,7 +27,8 @@ import {
   ShieldCheck,
   CalendarCheck,
   Wrench,
-  Building2
+  Building2,
+  Lock
 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext.jsx';
 
@@ -31,7 +36,9 @@ export const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user } = useSelector((state) => state.auth);
   const { unreadCount } = useSelector((state) => state.notification);
+  const { profile, loading } = useSelector((state) => state.resident);
   const { theme, toggleTheme } = useTheme();
+  const { showToast } = useToast();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,6 +61,32 @@ export const DashboardLayout = () => {
       return () => clearInterval(interval);
     }
   }, [dispatch, user]);
+
+  useEffect(() => {
+    if (user?.role === 'Resident' && !profile && !loading) {
+      dispatch(fetchProfile('me'));
+    }
+  }, [dispatch, user, profile, loading]);
+
+  useEffect(() => {
+    if (user?.role === 'Resident') {
+      const socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000');
+      
+      socket.on('profile_updated', (data) => {
+        const userId = user.id || user._id;
+        if (data.userId === userId) {
+          // Silent background refresh
+          dispatch(fetchProfile('me'));
+          
+          if (data.assignmentStatus === 'ASSIGNED') {
+            showToast(`Housing Assigned Successfully! Block ${data.block}, Flat ${data.flatNumber}`, 'success');
+          }
+        }
+      });
+      
+      return () => socket.disconnect();
+    }
+  }, [user, dispatch, showToast]);
 
   const handleLogout = () => {
     dispatch(logoutUser());
@@ -109,17 +142,17 @@ export const DashboardLayout = () => {
       sections.push({
         label: 'Services',
         items: [
-          { to: '/dashboard/resident/visitors', icon: <UserCheck size={18} />, label: 'My Visitors' },
-          { to: '/dashboard/resident/complaints', icon: <ClipboardList size={18} />, label: 'My Complaints' },
-          { to: '/dashboard/resident/billing', icon: <CreditCard size={18} />, label: 'Pay Bills' },
-          { to: '/dashboard/resident/bookings', icon: <CalendarCheck size={18} />, label: 'Book Facilities' },
+          { to: '/dashboard/resident/visitors', icon: <UserCheck size={18} />, label: 'My Visitors', requiredPermission: PERMISSIONS.VISITOR_VIEW_HOSTED },
+          { to: '/dashboard/resident/complaints', icon: <ClipboardList size={18} />, label: 'My Complaints', requiredPermission: PERMISSIONS.COMPLAINT_VIEW_SELF },
+          { to: '/dashboard/resident/billing', icon: <CreditCard size={18} />, label: 'Pay Bills', requiredPermission: PERMISSIONS.BILL_VIEW_SELF },
+          { to: '/dashboard/resident/bookings', icon: <CalendarCheck size={18} />, label: 'Book Facilities', requiredPermission: PERMISSIONS.FACILITY_VIEW_SELF },
         ]
       });
       sections.push({
         label: 'Community',
         items: [
-          { to: '/dashboard/resident/notices', icon: <Megaphone size={18} />, label: 'Notice Board' },
-          { to: '/dashboard/resident/polls', icon: <Vote size={18} />, label: 'Polls & Voting' },
+          { to: '/dashboard/resident/notices', icon: <Megaphone size={18} />, label: 'Notice Board', requiredPermission: PERMISSIONS.NOTICE_VIEW },
+          { to: '/dashboard/resident/polls', icon: <Vote size={18} />, label: 'Polls & Voting', requiredPermission: PERMISSIONS.POLL_VIEW },
         ]
       });
     }
@@ -176,19 +209,23 @@ export const DashboardLayout = () => {
 
   const renderNavLink = (item) => {
     const isActive = location.pathname === item.to;
+    const isLocked = item.requiredPermission && !hasPermission(user, profile, item.requiredPermission);
+    
     return (
       <Link
         key={item.to}
         to={item.to}
         onClick={() => setSidebarOpen(false)}
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-sm font-semibold ${
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-sm font-semibold group ${
           isActive
             ? 'bg-accent-50/70 dark:bg-accent-500/10 text-accent-700 dark:text-accent-400 border-l-[3px] border-accent-600 pl-[9px]'
             : 'text-primary-600 dark:text-slate-400 hover:bg-primary-50/80 dark:hover:bg-slate-800 hover:text-primary-900 dark:text-slate-100 dark:hover:text-slate-200'
         }`}
+        title={isLocked ? "Available after housing assignment" : ""}
       >
         <span className={isActive ? 'text-accent-600 dark:text-accent-500' : 'text-primary-400 dark:text-slate-500'}>{item.icon}</span>
         <span>{item.label}</span>
+        {isLocked && <Lock size={14} className="ml-auto text-slate-400 dark:text-slate-500 opacity-60 group-hover:opacity-100 transition-opacity" />}
       </Link>
     );
   };

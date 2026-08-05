@@ -161,7 +161,7 @@ export const MaintenanceDashboard = () => {
         {/* Left Column (Assigned tickets) */}
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card title="My Assigned Complaints" subtitle="Utility issues requiring diagnostic attention and resolution">
-            <div className="flex flex-col gap-6 mt-2">
+            <div className="flex flex-col gap-6 mt-2 max-h-[420px] overflow-y-auto pr-2">
               {complaints.length === 0 ? (
                 <EmptyState
                   title="All Checked Up!"
@@ -171,7 +171,7 @@ export const MaintenanceDashboard = () => {
                 complaints.map((ticket) => (
                   <div
                     key={ticket._id}
-                    className="p-5 rounded-2xl border border-primary-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col gap-4 hover:border-accent-500/20 transition-all relative overflow-hidden"
+                    className="shrink-0 p-5 rounded-2xl border border-primary-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col gap-4 hover:border-accent-500/20 transition-all relative overflow-hidden"
                   >
                     <div className="flex justify-between items-start gap-4">
                       <div className="flex flex-col gap-1">

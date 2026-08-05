@@ -20,10 +20,12 @@ import Modal from '../../components/Modal.jsx';
 import Input from '../../components/Input.jsx';
 import Select from '../../components/Select.jsx';
 import Button from '../../components/Button.jsx';
-import { User, Home, Shield, Users, Car, Plus, Trash2, ShieldAlert, Lock } from 'lucide-react';
+import { User, Home, Shield, Users, Car, Plus, Trash2, ShieldAlert, Lock, AlertCircle } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext.jsx';
 import authService from '../../services/authService.js';
 import Swal from 'sweetalert2';
+import HousingStatusCard from '../../components/HousingStatusCard.jsx';
+import AccountSetupProgress from '../../components/AccountSetupProgress.jsx';
 
 export const ProfileResident = () => {
   const dispatch = useDispatch();
@@ -437,33 +439,12 @@ export const ProfileResident = () => {
           </Card>
 
           {/* Housing details (Read-Only) */}
-          <Card className="p-0 overflow-hidden bg-white dark:bg-slate-900 border-primary-200 dark:border-slate-800 flex flex-col hover:border-primary-300 dark:hover:border-slate-700 transition-colors self-start">
-            <div className="p-5 border-b border-primary-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
-              <h3 className="text-base font-bold text-primary-900 dark:text-slate-100 flex items-center gap-2">
-                <Home size={18} className="text-indigo-600 dark:text-indigo-400" /> Housing Assignment
-              </h3>
-            </div>
-            <div className="p-5 grid grid-cols-2 gap-y-6 gap-x-4 text-sm">
-              <div className="flex flex-col">
-                <span className="text-xs text-primary-500 dark:text-slate-400 font-medium uppercase tracking-wider mb-1">Block Name</span>
-                <span className="text-primary-900 dark:text-slate-100 font-semibold text-base">{profile.block}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-primary-500 dark:text-slate-400 font-medium uppercase tracking-wider mb-1">Flat Number</span>
-                <span className="text-primary-900 dark:text-slate-100 font-semibold text-base">{profile.flatNumber}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-primary-500 dark:text-slate-400 font-medium uppercase tracking-wider mb-1">Occupancy</span>
-                <Badge variant={profile.occupancyType === 'Owner' ? 'success' : 'accent'} className="w-max shadow-sm">
-                  {profile.occupancyType}
-                </Badge>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-primary-500 dark:text-slate-400 font-medium uppercase tracking-wider mb-1">Status</span>
-                <Badge variant="success" className="w-max shadow-sm">Verified</Badge>
-              </div>
-            </div>
-          </Card>
+          <div className="flex flex-col gap-6 w-full">
+            <HousingStatusCard profile={profile} />
+            {profile.assignmentStatus === 'PENDING' && (
+              <AccountSetupProgress assignmentStatus={profile.assignmentStatus} />
+            )}
+          </div>
         </div>
       )}
 

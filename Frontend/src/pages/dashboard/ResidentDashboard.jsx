@@ -16,6 +16,8 @@ import Button from '../../components/Button.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
+import PendingAssignmentBanner from '../../components/PendingAssignmentBanner.jsx';
+import AccountSetupProgress from '../../components/AccountSetupProgress.jsx';
 import { useToast } from '../../contexts/ToastContext.jsx';
 
 // Thunks
@@ -115,11 +117,14 @@ export const ResidentDashboard = () => {
       {/* Greetings & Info Card */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-primary-200 dark:border-slate-800 pb-6">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-primary-900 dark:text-white font-sans">
+          <h1 className="text-3xl font-extrabold tracking-tight text-primary-900 dark:text-white font-sans flex items-center gap-3">
             Resident Hub
+            {resident.profile?.assignmentStatus === 'PENDING' && (
+              <Badge variant="warning" className="text-sm">Pending Assignment</Badge>
+            )}
           </h1>
           <p className="text-primary-500 dark:text-slate-400 text-sm mt-1">
-            Flat: <span className="font-semibold text-primary-900 dark:text-slate-200">{resident.profile?.block}-{resident.profile?.flatNumber || 'Not Assigned'}</span> • occupancy: <span className="font-semibold text-primary-900 dark:text-slate-200">{resident.profile?.residentType || 'Tenant'}</span>
+            Flat: <span className="font-semibold text-primary-900 dark:text-slate-200">{resident.profile?.assignmentStatus === 'PENDING' ? 'Not Assigned' : `${resident.profile?.block}-${resident.profile?.flatNumber}`}</span> • occupancy: <span className="font-semibold text-primary-900 dark:text-slate-200">{resident.profile?.assignmentStatus === 'PENDING' ? 'Pending' : (resident.profile?.occupancyType || 'Tenant')}</span>
           </p>
         </div>
         <div className="flex gap-3">
@@ -132,8 +137,13 @@ export const ResidentDashboard = () => {
         </div>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {resident.profile?.assignmentStatus === 'PENDING' ? (
+        <div className="flex flex-col gap-6">
+          <PendingAssignmentBanner />
+          <AccountSetupProgress assignmentStatus={resident.profile?.assignmentStatus} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Left Column (2-Span on Desktop) */}
         <div className="lg:col-span-2 flex flex-col gap-8">
@@ -335,7 +345,8 @@ export const ResidentDashboard = () => {
 
         </div>
 
-      </div>
+        </div>
+      )}
     </div>
   );
 };

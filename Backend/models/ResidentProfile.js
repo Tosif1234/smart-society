@@ -58,15 +58,37 @@ const residentProfileSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    assignmentStatus: {
+      type: String,
+      enum: ['PENDING', 'ASSIGNED'],
+      default: 'PENDING',
+    },
+    assignedAt: {
+      type: Date,
+      default: null,
+    },
+    assignedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     flatNumber: {
       type: String,
-      required: [true, 'Flat/House number is required'],
+      required: [
+        function () { return this.assignmentStatus === 'ASSIGNED'; },
+        'Flat/House number is required when assigned'
+      ],
       trim: true,
+      default: null,
     },
     block: {
       type: String,
-      required: [true, 'Block/Tower name is required'],
+      required: [
+        function () { return this.assignmentStatus === 'ASSIGNED'; },
+        'Block/Tower name is required when assigned'
+      ],
       trim: true,
+      default: null,
     },
     floor: {
       type: String,
@@ -81,7 +103,11 @@ const residentProfileSchema = new mongoose.Schema(
     occupancyType: {
       type: String,
       enum: ['Owner', 'Tenant'],
-      required: [true, 'Occupancy type (Owner/Tenant) is required'],
+      required: [
+        function () { return this.assignmentStatus === 'ASSIGNED'; },
+        'Occupancy type (Owner/Tenant) is required when assigned'
+      ],
+      default: null,
     },
     familyMembers: [familyMemberSchema],
     vehicles: [vehicleSchema],

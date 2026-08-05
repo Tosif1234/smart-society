@@ -26,8 +26,8 @@ import {
 const router = express.Router();
 
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, 
-  max: 10, 
+  windowMs: 15 * 60 * 1000,
+  max: 10,
   message: {
     success: false,
     message: 'Too many authentication attempts from this IP. Please try again after 15 minutes.',
@@ -47,7 +47,7 @@ router.get('/verify-email', verifyEmailValidator, verifyEmail);
 
 router.post('/logout', protect, logout);
 router.post('/logout-all', protect, logoutAll);
-router.post('/change-password', protect, changePassword); 
-router.put('/profile', protect, updateProfile); 
+router.post('/change-password', protect, changePassword);
+router.put('/profile', protect, updateProfile);
 
 export default router;

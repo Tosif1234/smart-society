@@ -12,6 +12,17 @@ export const createProfile = createAsyncThunk(
   }
 );
 
+export const assignHousing = createAsyncThunk(
+  'resident/assignHousing',
+  async ({ id, data }, { rejectWithValue }) => {
+    try {
+      return await residentService.assignHousing(id, data);
+    } catch (error) {
+      return rejectWithValue(error.message || 'Failed to assign housing');
+    }
+  }
+);
+
 export const fetchProfile = createAsyncThunk(
   'resident/fetchProfile',
   async (id, { rejectWithValue }) => {
@@ -206,6 +217,25 @@ const residentSlice = createSlice({
         state.residentsList = state.residentsList.filter(r => r.user?._id !== action.payload);
       })
       .addCase(deleteResidentProfile.rejected, (state, action) => {
+        state.status = 'failed';
+        state.error = action.payload;
+      })
+      // Assign housing
+      .addCase(assignHousing.pending, (state) => {
+        state.status = 'loading';
+        state.error = null;
+      })
+      .addCase(assignHousing.fulfilled, (state, action) => {
+        state.status = 'succeeded';
+        const index = state.residentsList.findIndex(r => r._id === action.payload._id);
+        if (index !== -1) {
+          state.residentsList[index] = action.payload;
+        }
+        if (state.profile?._id === action.payload._id) {
+          state.profile = action.payload;
+        }
+      })
+      .addCase(assignHousing.rejected, (state, action) => {
         state.status = 'failed';
         state.error = action.payload;
       })

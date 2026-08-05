@@ -5,9 +5,12 @@ import { fetchResidentBookings, createFacilityBooking, cancelFacilityBooking } f
 import Card from '../../components/Card.jsx';
 import Table from '../../components/Table.jsx';
 import Badge from '../../components/Badge.jsx';
+import EmptyState from '../../components/EmptyState.jsx';
 import Button from '../../components/Button.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import Alert from '../../components/Alert.jsx';
+import FeatureGate from '../../components/FeatureGate.jsx';
+import { PERMISSIONS } from '../../utils/permissions.js';
 import Modal from '../../components/Modal.jsx';
 import Input from '../../components/Input.jsx';
 import Select from '../../components/Select.jsx';
@@ -156,8 +159,9 @@ export const BookingsResident = () => {
   });
 
   return (
-    <div className="flex flex-col gap-6 animate-slide-in">
-      <div className="flex justify-between items-center">
+    <FeatureGate permission={PERMISSIONS.FACILITY_VIEW_SELF} featureName="Facility Bookings">
+      <div className="flex flex-col gap-6 animate-slide-in">
+        <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-extrabold text-primary-900 dark:text-white tracking-tight flex items-center gap-2">
             <CalendarCheck className="text-accent-600" size={24} />
@@ -343,6 +347,7 @@ export const BookingsResident = () => {
         </form>
       </Modal>
     </div>
+    </FeatureGate>
   );
 };
 

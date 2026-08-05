@@ -3,6 +3,7 @@ import Swal from 'sweetalert2';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchResidentsList, deleteResidentProfile, updateProfile } from '../../store/slices/residentSlice.js';
 import EditResidentModal from './EditResidentModal.jsx';
+import AssignHousingModal from './AssignHousingModal.jsx';
 import Card from '../../components/Card.jsx';
 import Table from '../../components/Table.jsx';
 import Badge from '../../components/Badge.jsx';
@@ -23,6 +24,8 @@ export const ResidentsList = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [occupancyFilter, setOccupancyFilter] = useState('');
+  const [assignmentFilter, setAssignmentFilter] = useState('');
+  const [assigningHousing, setAssigningHousing] = useState(null);
 
   // Debounce search
   useEffect(() => {
@@ -31,8 +34,8 @@ export const ResidentsList = () => {
   }, [searchTerm]);
 
   useEffect(() => {
-    dispatch(fetchResidentsList({ search: debouncedSearch, status: statusFilter, occupancyType: occupancyFilter }));
-  }, [dispatch, debouncedSearch, statusFilter, occupancyFilter]);
+    dispatch(fetchResidentsList({ search: debouncedSearch, status: statusFilter, occupancyType: occupancyFilter, assignmentStatus: assignmentFilter }));
+  }, [dispatch, debouncedSearch, statusFilter, occupancyFilter, assignmentFilter]);
 
   const handleDelete = async (id) => {
     if (!id) return;
@@ -109,10 +112,19 @@ export const ResidentsList = () => {
       render: (val, row) => (
         <div className="flex flex-col">
           <span className="text-sm text-primary-900 dark:text-slate-100 font-medium flex items-center gap-1">
-            <Home size={13} className="text-accent-600 dark:text-accent-400" /> {row.block}
+            <Home size={13} className="text-accent-600 dark:text-accent-400" /> {row.assignmentStatus === 'PENDING' ? 'N/A' : row.block}
           </span>
-          <span className="text-xs text-primary-500 dark:text-slate-400">Flat {row.flatNumber}</span>
+          <span className="text-xs text-primary-500 dark:text-slate-400">{row.assignmentStatus === 'PENDING' ? 'Pending' : `Flat ${row.flatNumber}`}</span>
         </div>
+      ),
+    },
+    {
+      header: 'Assignment Status',
+      key: 'assignmentStatus',
+      render: (val) => (
+        <Badge variant={val === 'PENDING' ? 'warning' : 'success'}>
+          {val === 'PENDING' ? 'Pending Assignment' : 'Assigned'}
+        </Badge>
       ),
     },
     {
@@ -157,13 +169,18 @@ export const ResidentsList = () => {
       key: '_id',
       render: (val, row) => (
         <div className="flex justify-end gap-1.5">
+          {row.assignmentStatus === 'PENDING' && (
+            <Button size="xs" variant="primary" className="!px-2 whitespace-nowrap text-xs" onClick={() => setAssigningHousing(row)}>
+              Assign Housing
+            </Button>
+          )}
           <Button size="xs" variant="outline" className="text-amber-600 border-amber-200 dark:border-amber-500/30 dark:text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 !px-2" onClick={() => setEditingProfile(row)} title="Edit">
             <Edit2 size={13} />
           </Button>
           <Button size="xs" variant="outline" className={`${row.user?.status === 'Approved' ? 'text-slate-500 border-slate-200 dark:border-slate-600/50 dark:text-slate-400 hover:bg-slate-500/10 hover:text-slate-600 dark:hover:text-slate-300' : 'text-emerald-600 border-emerald-200 dark:border-emerald-500/30 dark:text-emerald-400 hover:bg-emerald-500/10'} !px-2`} onClick={() => handleToggleStatus(row)} title={row.user?.status === 'Approved' ? 'Deactivate Account' : 'Activate Account'}>
             <Power size={13} />
           </Button>
-          <Button size="xs" variant="outline" className="text-red-600 border-red-200 dark:border-red-500/30 dark:text-red-400 hover:bg-red-500/10 hover:text-red-300 !px-2" onClick={() => handleDelete(row.user?._id)} title="Delete">
+          <Button size="xs" variant="outline" className="text-red-600 border-red-200 dark:border-red-500/30 dark:text-red-400 hover:bg-red-600 hover:text-white hover:border-red-600 dark:hover:bg-red-600 dark:hover:text-white dark:hover:border-red-600 transition-colors !px-2" onClick={() => handleDelete(row.user?._id)} title="Delete">
             <Trash2 size={13} />
           </Button>
         </div>
@@ -174,38 +191,50 @@ export const ResidentsList = () => {
   const renderCardView = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {(residentsList || []).map((r) => (
-        <Card key={r._id} className="p-5">
-          <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 flex items-center justify-center font-bold text-sm border border-accent-200 dark:border-accent-800 shrink-0">
-              {r.user?.name?.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase()}
+        <Card key={r._id} className="p-5 h-full">
+          <div className="flex flex-col h-full">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 flex items-center justify-center font-bold text-sm border border-accent-200 dark:border-accent-800 shrink-0">
+                {r.user?.name?.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase()}
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="font-semibold text-primary-900 dark:text-slate-100 text-sm truncate">{r.user?.name}</span>
+                <span className="text-xs text-primary-500 dark:text-slate-400 truncate">{r.user?.email}</span>
+              </div>
+              <div className="flex flex-col gap-1 items-end">
+                <Badge variant={r.occupancyType === 'Owner' ? 'success' : 'info'}>{r.occupancyType}</Badge>
+                <Badge variant={r.user?.status === 'Approved' ? 'success' : 'error'}>{r.user?.status || 'Pending'}</Badge>
+              </div>
             </div>
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="font-semibold text-primary-900 dark:text-slate-100 text-sm truncate">{r.user?.name}</span>
-              <span className="text-xs text-primary-500 dark:text-slate-400 truncate">{r.user?.email}</span>
+            <div className="flex items-center gap-4 mt-3 text-xs text-primary-500 dark:text-slate-400">
+              <span className="flex items-center gap-1"><Home size={12} className="text-accent-600 dark:text-accent-400" /> {r.assignmentStatus === 'PENDING' ? 'Not Assigned' : `${r.block} - Flat ${r.flatNumber}`}</span>
+              <span className="flex items-center gap-1"><Phone size={12} /> {r.user?.phone || 'N/A'}</span>
             </div>
-            <div className="flex flex-col gap-1 items-end">
-              <Badge variant={r.occupancyType === 'Owner' ? 'success' : 'info'}>{r.occupancyType}</Badge>
-              <Badge variant={r.user?.status === 'Approved' ? 'success' : 'error'}>{r.user?.status || 'Pending'}</Badge>
+            <div className="flex gap-4 mt-2 text-xs text-primary-500 dark:text-slate-400 mb-4">
+              <span>👨‍👩‍👧‍👦 {r.familyMembers?.length || 0} family</span>
+              <span>🚗 {r.vehicles?.length || 0} vehicles</span>
             </div>
-          </div>
-          <div className="flex items-center gap-4 mt-3 text-xs text-primary-500 dark:text-slate-400">
-            <span className="flex items-center gap-1"><Home size={12} className="text-accent-600 dark:text-accent-400" /> {r.block} - Flat {r.flatNumber}</span>
-            <span className="flex items-center gap-1"><Phone size={12} /> {r.user?.phone || 'N/A'}</span>
-          </div>
-          <div className="flex gap-4 mt-2 text-xs text-primary-500 dark:text-slate-400">
-            <span>👨‍👩‍👧‍👦 {r.familyMembers?.length || 0} family</span>
-            <span>🚗 {r.vehicles?.length || 0} vehicles</span>
-          </div>
-          <div className="flex gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <Button size="xs" variant="outline" className="flex-1 text-amber-600 border-amber-200 dark:border-amber-500/30 dark:text-amber-400 hover:bg-amber-500/10 hover:text-amber-300" onClick={() => setEditingProfile(r)}>
-              <Edit2 size={13} className="mr-1" /> Edit
-            </Button>
-            <Button size="xs" variant="outline" className={`flex-1 ${r.user?.status === 'Approved' ? 'text-slate-600 border-slate-200 dark:border-slate-500/30 dark:text-slate-400 hover:bg-slate-500/10' : 'text-emerald-600 border-emerald-200 dark:border-emerald-500/30 dark:text-emerald-400 hover:bg-emerald-500/10'}`} onClick={() => handleToggleStatus(r)}>
-              <Power size={13} className="mr-1" /> {r.user?.status === 'Approved' ? 'Deactivate' : 'Activate'}
-            </Button>
-            <Button size="xs" variant="outline" className="flex-1 text-red-600 border-red-200 dark:border-red-500/30 dark:text-red-400 hover:bg-red-500/10 hover:text-red-300" onClick={() => handleDelete(r.user?._id)}>
-              <Trash2 size={13} className="mr-1" /> Delete
-            </Button>
+            
+            <div className="mt-auto flex flex-col">
+              {r.assignmentStatus === 'PENDING' && (
+                <div className="mb-3">
+                  <Button size="xs" variant="primary" className="w-full text-xs" onClick={() => setAssigningHousing(r)}>
+                    Assign Housing
+                  </Button>
+                </div>
+              )}
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <Button size="xs" variant="outline" className="flex-1 text-amber-600 border-amber-200 dark:border-amber-500/30 dark:text-amber-400 hover:bg-amber-500/10 hover:text-amber-300" onClick={() => setEditingProfile(r)}>
+                  <Edit2 size={13} className="mr-1" /> Edit
+                </Button>
+                <Button size="xs" variant="outline" className={`flex-1 ${r.user?.status === 'Approved' ? 'text-slate-600 border-slate-200 dark:border-slate-500/30 dark:text-slate-400 hover:bg-slate-500/10' : 'text-emerald-600 border-emerald-200 dark:border-emerald-500/30 dark:text-emerald-400 hover:bg-emerald-500/10'}`} onClick={() => handleToggleStatus(r)}>
+                  <Power size={13} className="mr-1" /> {r.user?.status === 'Approved' ? 'Deact' : 'Act'}
+                </Button>
+                <Button size="xs" variant="outline" className="flex-1 text-red-600 border-red-200 dark:border-red-500/30 dark:text-red-400 hover:bg-red-600 hover:text-white hover:border-red-600 dark:hover:bg-red-600 dark:hover:text-white dark:hover:border-red-600 transition-colors" onClick={() => handleDelete(r.user?._id)}>
+                  <Trash2 size={13} className="mr-1" /> Del
+                </Button>
+              </div>
+            </div>
           </div>
         </Card>
       ))}
@@ -275,6 +304,15 @@ export const ResidentsList = () => {
             <option value="Owner">Owner</option>
             <option value="Tenant">Tenant</option>
           </select>
+          <select
+            className="border border-primary-200 dark:border-slate-700 rounded-lg text-sm py-2 px-3 bg-primary-50 dark:bg-slate-800 text-primary-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-accent-500"
+            value={assignmentFilter}
+            onChange={(e) => setAssignmentFilter(e.target.value)}
+          >
+            <option value="">All Assignments</option>
+            <option value="ASSIGNED">Assigned</option>
+            <option value="PENDING">Pending Assignment</option>
+          </select>
         </div>
       </div>
 
@@ -297,9 +335,16 @@ export const ResidentsList = () => {
           profile={editingProfile}
         />
       )}
+      
+      {assigningHousing && (
+        <AssignHousingModal
+          isOpen={!!assigningHousing}
+          onClose={() => setAssigningHousing(null)}
+          profile={assigningHousing}
+        />
+      )}
     </div>
   );
 };
 
 export default ResidentsList;
-
