@@ -79,6 +79,10 @@ const globalLimiter = rateLimit({
   skip: (req, res) => req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1' || process.env.NODE_ENV === 'test',
 });
 app.use('/api/', globalLimiter);
+app.get('/health',(req,res)=>{
+  console.log("API is running");
+  res.send("API Working...!!!");
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/residents', residentRoutes);
